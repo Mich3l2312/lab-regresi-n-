@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regresión Lineal — Enfermedades Cardiovasculares</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #f5f3ee;
+      --surface:   #ffffff;
+      --ink:       #1a1a18;
+      --muted:     #6b6b60;
+      --rule:      #d8d5cc;
+      --accent:    #c0392b;
+      --accent2:   #2c5f8a;
+      --mono:      'DM Mono', monospace;
+      --serif:     'DM Serif Display', serif;
+      --sans:      'DM Sans', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    /* ── HEADER ── */
+    header {
+      border-bottom: 1px solid var(--rule);
+      padding: 3.5rem 0 2.5rem;
+      text-align: center;
+    }
+    .tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--rule);
+      padding: 4px 12px;
+      border-radius: 2px;
+      margin-bottom: 1.4rem;
+    }
+    header h1 {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 400;
+      line-height: 1.15;
+      margin-bottom: .6rem;
+    }
+    header h1 em { font-style: italic; color: var(--accent); }
+    header p.sub {
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* ── LAYOUT ── */
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 2rem; }
+
+    section { padding: 3.5rem 0; border-bottom: 1px solid var(--rule); }
+    section:last-child { border-bottom: none; }
+
+    h2 {
+      font-family: var(--serif);
+      font-size: 1.65rem;
+      font-weight: 400;
+      margin-bottom: 1.4rem;
+    }
+    h3 {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: .8rem;
+    }
+    p { color: #3a3a35; margin-bottom: .8rem; }
+    p:last-child { margin-bottom: 0; }
+
+    /* ── METRIC CARDS ── */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--rule);
+      border: 1px solid var(--rule);
+      margin: 2rem 0;
+    }
+    .metric {
+      background: var(--surface);
+      padding: 1.8rem 1.5rem;
+      position: relative;
+    }
+    .metric .label {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: block;
+      margin-bottom: .5rem;
+    }
+    .metric .val {
+      font-family: var(--serif);
+      font-size: 2.4rem;
+      line-height: 1;
+      color: var(--ink);
+    }
+    .metric .unit {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: .4rem;
+      display: block;
+    }
+    .metric.accent .val { color: var(--accent2); }
+
+    /* ── TWO-COL ── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: start; }
+    @media (max-width: 680px) {
+      .two-col { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: 1fr; }
+    }
+
+    /* ── TABLE ── */
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: .8rem; }
+    th {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: left;
+      padding: .6rem .8rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    td { padding: .6rem .8rem; border-bottom: 1px solid #eeece6; }
+    tr:last-child td { border-bottom: none; }
+    .bar-cell { display: flex; align-items: center; gap: .6rem; }
+    .bar-bg { flex: 1; background: #eeecea; height: 6px; border-radius: 1px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent2); border-radius: 1px; transition: width .6s ease; }
+    .pos { color: var(--accent2); font-family: var(--mono); font-size: 13px; }
+    .neg { color: var(--accent);  font-family: var(--mono); font-size: 13px; }
+
+    /* ── CHART CONTAINER (SVG bar chart) ── */
+    .chart-wrap { background: var(--surface); border: 1px solid var(--rule); padding: 1.5rem; margin-top: 1rem; }
+    .chart-wrap svg { width: 100%; display: block; }
+
+    /* ── DATASET INFO ── */
+    .info-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin-top: 1.2rem; }
+    .info-cell { background: var(--surface); padding: 1.2rem 1rem; }
+    .info-cell .n { font-family: var(--serif); font-size: 1.6rem; }
+    .info-cell .l { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin-top: .2rem; }
+    @media (max-width: 680px) { .info-grid { grid-template-columns: 1fr 1fr; } }
+
+    /* ── VAR TABLE ── */
+    .var-table { font-size: 13px; width: 100%; border-collapse: collapse; margin-top: .8rem; }
+    .var-table td { padding: .5rem .8rem; border-bottom: 1px solid #eeece6; vertical-align: top; }
+    .var-table td:first-child { font-family: var(--mono); font-size: 12px; color: var(--accent2); white-space: nowrap; }
+    .var-table tr:last-child td { border-bottom: none; }
+
+    /* ── EQUATION BOX ── */
+    .equation {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-left: 3px solid var(--accent2);
+      padding: 1.2rem 1.5rem;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 2;
+      color: var(--ink);
+      overflow-x: auto;
+      margin: 1.2rem 0;
+    }
+
+    /* ── PREDICTION BOX ── */
+    .pred-box {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      padding: 1.5rem;
+      margin-top: 1.2rem;
+    }
+    .pred-box .result {
+      font-family: var(--serif);
+      font-size: 2rem;
+      color: var(--accent2);
+      margin-top: .6rem;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 2.5rem 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .08em;
+      color: var(--muted);
+    }
+
+    /* ── FADE-IN ANIMATION ── */
+    .fade { opacity: 0; transform: translateY(18px); transition: opacity .55s ease, transform .55s ease; }
+    .fade.visible { opacity: 1; transform: none; }
+  </style>
+</head>
+<body>
+
+<!-- PORTADA -->
+<section style="border-bottom: 1px solid var(--rule); padding: 5rem 0; text-align:center;">
+  <div class="wrap">
+    <p style="font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:3rem;">Institución Universitaria del Caribe — UNICARIBE</p>
+
+    <div style="border:1px solid var(--rule); display:inline-block; padding:3rem 4rem; text-align:left; max-width:560px; width:100%;">
+      <table style="width:100%; font-size:14px; border-collapse:collapse;">
+        <tr>
+          <td style="color:var(--muted); font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; padding:.6rem 0; border-bottom:1px solid var(--rule); white-space:nowrap; padding-right:2rem;">Actividad</td>
+          <td style="padding:.6rem 0; border-bottom:1px solid var(--rule); font-weight:500;">Laboratorio — Regresión Lineal</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted); font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; padding:.6rem 0; border-bottom:1px solid var(--rule); padding-right:2rem;">Asignatura</td>
+          <td style="padding:.6rem 0; border-bottom:1px solid var(--rule);">Inteligencia Artificial y Machine Learning</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted); font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; padding:.6rem 0; border-bottom:1px solid var(--rule); padding-right:2rem;">Carrera</td>
+          <td style="padding:.6rem 0; border-bottom:1px solid var(--rule);">Ingeniería Informática</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted); font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; padding:.6rem 0; border-bottom:1px solid var(--rule); padding-right:2rem;">Profesor</td>
+          <td style="padding:.6rem 0; border-bottom:1px solid var(--rule);">Jorge Rudas</td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted); font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; padding:.6rem 0; border-bottom:1px solid var(--rule); padding-right:2rem;">Estudiantes</td>
+          <td style="padding:.6rem 0; border-bottom:1px solid var(--rule); line-height:2;">
+            Estefany Anchila<br>
+            Valentina Bolaño<br>
+            Johanna Guette
+          </td>
+        </tr>
+        <tr>
+          <td style="color:var(--muted); font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; padding:.6rem 0; padding-right:2rem;">Fecha</td>
+          <td style="padding:.6rem 0;">2 de junio de 2026</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- HEADER -->
+<header>
+  <div class="wrap">
+    <span class="tag">Laboratorio · Regresión Lineal</span>
+    <h1>Predicción de <em>Presión Sistólica</em><br>en Pacientes Cardiovasculares</h1>
+    <p class="sub">Modelo de regresión lineal múltiple entrenado sobre 68,730 registros clínicos. Variable dependiente: AP_HIGH (mmHg).</p>
+    <p style="margin-top:1.2rem; font-size:13px; color:var(--muted); font-family:var(--mono);">Estefany Anchila &nbsp;·&nbsp; Valentina Bolaño &nbsp;·&nbsp; Johanna Guette</p>
+  </div>
+</header>
+
+<!-- 1. DATASET -->
+<section>
+  <div class="wrap fade">
+    <h2>1. Descripción del Dataset</h2>
+    <div class="two-col">
+      <div>
+        <p>El dataset contiene registros de pacientes sometidos a exámenes médicos cardiovasculares. Cada registro incluye variables antropométricas, clínicas y de estilo de vida. La fuente original es de dominio público y fue recolectada en contexto clínico supervisado.</p>
+        <p>Luego de aplicar filtros por rangos médicamente válidos se eliminaron 53 registros anómalos, quedando un total limpio de <strong>68,730 observaciones</strong>.</p>
+        <div class="info-grid" style="margin-top:1.4rem;">
+          <div class="info-cell"><span class="n">68,730</span><span class="l">Registros totales</span></div>
+          <div class="info-cell"><span class="n">12</span><span class="l">Variables</span></div>
+          <div class="info-cell"><span class="n">54,984</span><span class="l">Entrenamiento (80%)</span></div>
+          <div class="info-cell"><span class="n">13,746</span><span class="l">Prueba (20%)</span></div>
+        </div>
+      </div>
+      <div>
+        <h3>Variables utilizadas</h3>
+        <table class="var-table">
+          <tr><td>AGE</td><td>Edad del paciente (años)</td></tr>
+          <tr><td>WEIGHT</td><td>Peso corporal (kg)</td></tr>
+          <tr><td>HEIGHT</td><td>Estatura (cm)</td></tr>
+          <tr><td>AP_LOW</td><td>Presión diastólica (mmHg)</td></tr>
+          <tr><td>CHOLESTEROL</td><td>Nivel de colesterol (1–3)</td></tr>
+          <tr><td>GLUCOSE</td><td>Nivel de glucosa (1–3)</td></tr>
+          <tr><td style="color:var(--accent)">AP_HIGH</td><td><strong>Variable dependiente</strong> — Presión sistólica (mmHg)</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. JUSTIFICACIÓN -->
+<section>
+  <div class="wrap fade">
+    <h2>2. Selección de Variables</h2>
+    <div class="two-col">
+      <div>
+        <p>Se eligió <strong>AP_HIGH</strong> como variable dependiente por ser una variable numérica continua y el principal indicador clínico de riesgo cardiovascular, adecuada para regresión lineal.</p>
+        <p>Las variables independientes fueron seleccionadas por su respaldo en literatura médica: la presión sistólica está directamente relacionada con la edad, el peso, el colesterol y la presión diastólica. La correlación más fuerte observada en la matriz es entre AP_LOW y AP_HIGH (r = 0.71).</p>
+      </div>
+      <div>
+        <h3>Correlaciones con AP_HIGH</h3>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 340 180" xmlns="http://www.w3.org/2000/svg" aria-label="Correlaciones de variables con AP_HIGH">
+            <!-- bars -->
+            <g font-family="DM Mono, monospace" font-size="9" fill="#6b6b60">
+              <!-- AP_LOW 0.71 -->
+              <text x="68" y="24" text-anchor="end">AP_LOW</text>
+              <rect x="72" y="14" width="213" height="12" fill="#2c5f8a" rx="1"/>
+              <text x="290" y="24" fill="#2c5f8a" font-weight="500">0.71</text>
+              <!-- WEIGHT 0.27 -->
+              <text x="68" y="50" text-anchor="end">WEIGHT</text>
+              <rect x="72" y="40" width="81" height="12" fill="#2c5f8a" rx="1" opacity=".75"/>
+              <text x="158" y="50" fill="#2c5f8a">0.27</text>
+              <!-- AGE 0.21 -->
+              <text x="68" y="76" text-anchor="end">AGE</text>
+              <rect x="72" y="66" width="63" height="12" fill="#2c5f8a" rx="1" opacity=".6"/>
+              <text x="140" y="76" fill="#2c5f8a">0.21</text>
+              <!-- CHOLESTEROL 0.19 -->
+              <text x="68" y="102" text-anchor="end">CHOLESTEROL</text>
+              <rect x="72" y="92" width="57" height="12" fill="#2c5f8a" rx="1" opacity=".5"/>
+              <text x="134" y="102" fill="#2c5f8a">0.19</text>
+              <!-- GLUCOSE 0.09 -->
+              <text x="68" y="128" text-anchor="end">GLUCOSE</text>
+              <rect x="72" y="118" width="27" height="12" fill="#2c5f8a" rx="1" opacity=".4"/>
+              <text x="104" y="128" fill="#2c5f8a">0.09</text>
+              <!-- HEIGHT 0.02 -->
+              <text x="68" y="154" text-anchor="end">HEIGHT</text>
+              <rect x="72" y="144" width="6" height="12" fill="#6b6b60" rx="1" opacity=".4"/>
+              <text x="84" y="154" fill="#6b6b60">0.02</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. MODELO -->
+<section>
+  <div class="wrap fade">
+    <h2>3. Modelo Ajustado</h2>
+    <p>Se aplicó <strong>StandardScaler</strong> para normalizar las variables antes del entrenamiento, garantizando que ninguna variable domine por escala. La división fue 80/20 con <code>random_state=42</code>.</p>
+
+    <h3 style="margin-top:1.4rem;">Ecuación del modelo</h3>
+    <div class="equation">
+      AP_HIGH = 126.5851<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;+ 1.5251 · AGE<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;+ 1.6746 · WEIGHT<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;− 0.4029 · HEIGHT<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;+ 11.0434 · AP_LOW<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;+ 1.0056 · CHOLESTEROL<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;− 0.0852 · GLUCOSE
+    </div>
+
+    <h3 style="margin-top:1.8rem;">Coeficientes (valores sobre datos normalizados)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Variable</th>
+          <th>Coeficiente</th>
+          <th>Importancia relativa</th>
+          <th>Dirección</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>AP_LOW</code></td>
+          <td class="pos">11.0434</td>
+          <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:100%"></div></div></div></td>
+          <td>↑ Positiva</td>
+        </tr>
+        <tr>
+          <td><code>WEIGHT</code></td>
+          <td class="pos">1.6746</td>
+          <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:15%"></div></div></div></td>
+          <td>↑ Positiva</td>
+        </tr>
+        <tr>
+          <td><code>AGE</code></td>
+          <td class="pos">1.5251</td>
+          <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:14%"></div></div></div></td>
+          <td>↑ Positiva</td>
+        </tr>
+        <tr>
+          <td><code>CHOLESTEROL</code></td>
+          <td class="pos">1.0056</td>
+          <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:9%"></div></div></div></td>
+          <td>↑ Positiva</td>
+        </tr>
+        <tr>
+          <td><code>HEIGHT</code></td>
+          <td class="neg">−0.4029</td>
+          <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:4%; background:var(--accent)"></div></div></div></td>
+          <td>↓ Negativa</td>
+        </tr>
+        <tr>
+          <td><code>GLUCOSE</code></td>
+          <td class="neg">−0.0852</td>
+          <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:1%; background:var(--accent)"></div></div></div></td>
+          <td>↓ Negativa</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 4. RESULTADOS -->
+<section>
+  <div class="wrap fade">
+    <h2>4. Evaluación del Modelo</h2>
+    <div class="metrics">
+      <div class="metric accent">
+        <span class="label">R² Score</span>
+        <span class="val">0.5291</span>
+        <span class="unit">El modelo explica el 52.9% de la varianza</span>
+      </div>
+      <div class="metric">
+        <span class="label">RMSE</span>
+        <span class="val">11.37</span>
+        <span class="unit">mmHg — error cuadrático medio</span>
+      </div>
+      <div class="metric">
+        <span class="label">MAE</span>
+        <span class="val">7.97</span>
+        <span class="unit">mmHg — error absoluto promedio</span>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:1.4rem;">
+      <div>
+        <h3>Interpretación del R²</h3>
+        <p>Un R² de 0.53 indica que el modelo captura más de la mitad de la variabilidad en la presión sistólica. Dado que AP_HIGH depende también de factores no incluidos en el dataset (genética, medicación, estrés), este resultado es razonable para un modelo lineal.</p>
+        <p>El error medio (MAE = 7.97 mmHg) es clínicamente aceptable para un modelo de primera aproximación, considerando que la presión sistólica normal oscila entre 90 y 140 mmHg.</p>
+      </div>
+      <div>
+        <h3>Residuos</h3>
+        <p>La distribución de residuos muestra un comportamiento aproximadamente normal y centrado en cero, lo que valida los supuestos del modelo lineal. La asimetría leve hacia la derecha sugiere que el modelo subestima levemente presiones muy altas.</p>
+        <p>El gráfico Real vs Predicho confirma que la mayoría de las predicciones siguen la línea diagonal de referencia, con mayor dispersión en los extremos.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. PREDICCIÓN -->
+<section>
+  <div class="wrap fade">
+    <h2>5. Ejemplo de Predicción</h2>
+    <p>Se aplicó el modelo entrenado a un paciente hipotético con las siguientes características clínicas:</p>
+    <div class="two-col" style="margin-top:1.2rem;">
+      <div>
+        <table class="var-table">
+          <tr><td>AGE</td><td>45 años</td></tr>
+          <tr><td>WEIGHT</td><td>85 kg</td></tr>
+          <tr><td>HEIGHT</td><td>170 cm</td></tr>
+          <tr><td>AP_LOW</td><td>85 mmHg</td></tr>
+          <tr><td>CHOLESTEROL</td><td>2 (colesterol alto)</td></tr>
+          <tr><td>GLUCOSE</td><td>1 (glucosa normal)</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="pred-box">
+          <h3>Presión sistólica predicha</h3>
+          <div class="result">130.9 mmHg</div>
+          <p style="margin-top:.8rem; font-size:13px; color:var(--muted);">Clasificación clínica: <strong>Presión Normal-Alta</strong> (120–139 mmHg). Se recomienda seguimiento periódico.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. CONCLUSIONES -->
+<section>
+  <div class="wrap fade">
+    <h2>6. Conclusiones</h2>
+    <div class="two-col">
+      <div>
+        <p>Lo más llamativo del modelo fue que la presión diastólica (AP_LOW) resultó ser por lejos la variable más influyente, con un coeficiente de 11.04. Tiene sentido: si la presión baja ya está elevada, casi siempre la alta también lo está. El peso y la edad también subieron la presión, lo cual no sorprende mucho.</p>
+        <p>La estatura tuvo una relación negativa pequeña, lo que podría explicarse porque en personas más altas la sangre tiene que recorrer más distancia y la presión se distribuye diferente. Igual el efecto fue bastante leve.</p>
+      </div>
+      <div>
+        <p>Con un R² de 0.53, el modelo explica algo más de la mitad de la variación en la presión sistólica. No es perfecto, pero para ser un modelo lineal con solo 6 variables es un resultado bastante decente. Hay factores que simplemente no están en el dataset, como medicamentos o historial familiar, que también afectan la presión.</p>
+        <p>Si se quisiera mejorar el modelo, valdría la pena probar con árboles de decisión o agregar el IMC como variable derivada del peso y la estatura. Pero como punto de partida para entender regresión lineal, el ejercicio cumplió su objetivo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Estefany Anchila &nbsp;·&nbsp; Valentina Bolaño &nbsp;·&nbsp; Johanna Guette &nbsp;·&nbsp; UNICARIBE &nbsp;·&nbsp; Ingeniería Informática &nbsp;·&nbsp; Prof. Jorge Rudas
+  </div>
+</footer>
+
+<script>
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.fade').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
